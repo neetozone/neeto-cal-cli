@@ -133,7 +133,7 @@ func bookingLimitsBody(cmd *cobra.Command) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, ok := body["booking_limits"]; !ok {
+	if _, ok := body["booking_limits"].([]any); !ok {
 		return nil, errors.New(`the JSON file needs a "booking_limits" list`)
 	}
 	return body, nil

@@ -45,15 +45,25 @@ func TestBookingLimitsBody_ReadsJSONFile(t *testing.T) {
 }
 
 func TestBookingLimitsBody_RejectsMissingOrConflictingInput(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "limits.json")
-	if err := os.WriteFile(path, []byte(`{"limits": []}`), 0o600); err != nil {
-		t.Fatal(err)
+	dir := t.TempDir()
+	files := map[string]string{
+		"missing.json": `{"limits": []}`,
+		"null.json":    `{"booking_limits": null}`,
+		"string.json":  `{"booking_limits": "week"}`,
 	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := filepath.Join(dir, "missing.json")
 
 	for name, flags := range map[string]map[string]string{
-		"neither":           {},
-		"both":              {"clear": "true", "json-file": path},
-		"no booking_limits": {"json-file": path},
+		"neither":               {},
+		"both":                  {"clear": "true", "json-file": path},
+		"no booking_limits":     {"json-file": path},
+		"null booking_limits":   {"json-file": filepath.Join(dir, "null.json")},
+		"string booking_limits": {"json-file": filepath.Join(dir, "string.json")},
 	} {
 		cmd := bookingLimitsUpdateCommand()
 		setFlags(t, cmd, flags)
