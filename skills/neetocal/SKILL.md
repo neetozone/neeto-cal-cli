@@ -113,12 +113,16 @@ Required flags are marked with `*`. All list commands also accept
 |---|---|---|
 | `meetings list` | — | `--host-email`, `--search` |
 | `meetings show` | `<sid>` | — |
-| `meetings create` | — | `--name*`, `--slug*`, `--hosts*` (csv emails), `--kind` (e.g., `one_on_one`), `--spot` (e.g., `zoom`), `--duration*` (minutes, int), `--description`, `--json-file` |
-| `meetings update` | `<sid>` | `--name`, `--slug`, `--description`, `--hosts` (csv emails, optional — omit to keep current hosts), `--kind`, `--spot`, `--duration` (int), `--json-file` (partial) |
+| `meetings create` | — | `--name*`, `--slug*`, `--hosts*` (csv emails), `--kind` (e.g., `one_on_one`), `--spot` (e.g., `zoom`), `--duration*` (minutes, int), `--description`, booking window flags (below), `--json-file` |
+| `meetings update` | `<sid>` | `--name`, `--slug`, `--description`, `--hosts` (csv emails, optional — omit to keep current hosts), `--kind`, `--spot`, `--duration` (int), booking window flags (below), `--json-file` (partial) |
 | `meetings delete` | `<sid>` | — |
 | `meetings slots` | `<meeting-sid>` | `--year*` (int), `--month*` (int 1-12), `--day` (int), `--time-zone*`, `--host-email` (only that host's slots on a round-robin or multi-host meeting), `--override-availability` (every future time, including times outside availability; host or admin only), `--duration` (int minutes; must be one of the meeting's durations), `--add-on-service-ids` (csv; their time is added to the slot) |
 | `meetings unavailable-slots` | `<meeting-sid>` | `--year*` (int), `--month*` (int 1-12), `--time-zone*`, `--day` (int), `--host-email`, `--duration` (int minutes). Host or admin only. Explains why times are blocked |
 | `meetings one-off-link` | `<meeting-sid>` | — |
+| `meetings one-off-links list` | `<meeting-sid>` | `--status` (`active` default = not yet booked, `used` = booked, `all` = also closed links) |
+| `meetings one-off-links delete` | `<meeting-sid> <slug>` | — Closes an unused link so it can't be booked; a used link can't be closed |
+| `meetings booking-limits show` | `<meeting-sid>` | — |
+| `meetings booking-limits update` | `<meeting-sid>` | `--json-file` (`{"booking_limits": [...]}`, replaces all limits) or `--clear` |
 | `meetings durations list` | `<meeting-sid>` | — |
 | `meetings durations show` | `<meeting-sid> <id>` | — |
 | `meetings durations create` | `<meeting-sid>` | `--duration*` (int), `--is-default` (bool) |
@@ -145,6 +149,13 @@ Required flags are marked with `*`. All list commands also accept
 - `meetings delete` → empty body (204). `--quiet` prints `success`.
 - `meetings slots` → `{"data": {"slots": [{"date":"YYYY-MM-DD","start_time":"HH:MM","end_time":"HH:MM"}…]}}`. With `--override-availability` each slot also has `is_available` and `already_overridden` (another overridden booking already takes it).
 - `meetings one-off-link` → `{"data": {"url": "https://…"}}`.
+- `meetings one-off-links list` → `{"data": {"one_off_links": [{"slug","url","notes","status" (active/used/deleted),"booking_id","created_at"}], "pagination":…}}`. `delete` returns the closed link.
+- `meetings booking-limits show|update` → `{"data": {"meeting_sid", "booking_limits": [{"period","limit","limits_by_weekday":[{"days":["Monday",…],"limit"}]}]}}`.
+
+**Booking window flags** (`meetings create|update`, only flags you pass are sent):
+`--lead-time` (minutes), `--lead-time-in-business-days` (needs a lead time in whole days, a multiple of 1440; setting a partial-day `--lead-time` alone turns it off), `--schedulable-range-type` (`indefinite`, `number_of_days_into_the_future`, `number_of_business_days_into_the_future`, `date_range`), `--schedulable-days` (with `number_of_days_into_the_future`), `--schedulable-business-days` (with `number_of_business_days_into_the_future`), `--start-date` / `--end-date` (`YYYY-MM-DD`, with `date_range`; on a link already using a date range you can pass just one). A range flag that doesn't match the range type is rejected.
+
+**Booking limits** cap how many bookings a team member or a meeting takes. Each limit has a `period` (`day`, `week`, `month`, or `total` for meetings only) and either a `limit` or `limits_by_weekday` (different limits for different days, `day` period). `update` replaces the whole set: read the current limits with `show`, change them, and send the full list back.
 - `meetings calendar-preferences show|update` → `{"data": {"calendar_preference": {"integration","override_calendars","event_add_calendars":[{"id","name","is_primary","is_editable"}],"override_conflict_check_calendars","conflict_check_calendars":[…],"busy_statuses","override_event_layout","summary_type","custom_summary","body","event_color","available_calendars":[…]}}}`. Pick calendar IDs from `available_calendars`: these are the host's calendars, and the list is empty unless the meeting is one-on-one. `update` changes only the flags passed. Turn a switch off with `--override-calendars=false`, and clear a list with `--event-add-calendar-ids ""`. Calendar overrides work only on one-on-one meetings, and read-only calendars (`is_editable: false`) can't receive events. `summary_type` is one of `host_and_client`, `client_and_host`, `meeting_name` or `custom` (`custom` needs `--custom-summary`). Group meetings allow only `meeting_name` and `custom`, and keep `--override-event-layout` on.
 
 ### Bookings
@@ -174,9 +185,12 @@ Required flags are marked with `*`. All list commands also accept
 | `team-members update` | `<id>` | `--email`, `--first-name`, `--last-name`, `--time-zone`, `--organization-role`, `--json-file` (partial) |
 | `team-members delete` | `<id>` | — |
 | `team-members slots` | — | `--emails*` (csv), `--duration*` (minutes, int), `--start-date*` (YYYY-MM-DD), `--end-date*` (YYYY-MM-DD, at most 31 days after start), `--time-zone*` |
+| `booking-limits show` | — | `--email` (team member; defaults to you) |
+| `booking-limits update` | — | `--email`, `--json-file` (`{"booking_limits": [...]}`, replaces all limits) or `--clear` |
 
 **Response shapes**
 
+- `booking-limits show|update` → `{"data": {"email", "booking_limits": [...]}}`, same limit shape as `meetings booking-limits`.
 - `team-members slots` → `{"data": {"slots": [{"starts_at":"2026-10-06T10:00:00-04:00","ends_at":"2026-10-06T10:45:00-04:00"}…]}}`. Each slot is a start time when every listed person is free for the whole duration. Not paginated.
 
 ### Availabilities
@@ -421,6 +435,29 @@ done
 ### Create a one-off meeting link
 ```bash
 neetocal meetings one-off-link mtg_abc123
+```
+
+### Close a one-off link sent by mistake
+```bash
+neetocal meetings one-off-links list mtg_abc123
+neetocal meetings one-off-links delete mtg_abc123 one-off-3beb5227df5c
+```
+
+### Limit a team member to 2 bookings on Mondays and 10 a week
+```bash
+cat > limits.json <<'JSON'
+{"booking_limits": [
+  {"period": "day", "limits_by_weekday": [{"days": ["Monday"], "limit": 2}]},
+  {"period": "week", "limit": 10}
+]}
+JSON
+neetocal booking-limits update --email oliver@example.com --json-file limits.json
+```
+
+### Only take bookings within a date range, 2 business days ahead
+```bash
+neetocal meetings update mtg_abc123 --schedulable-range-type date_range \
+  --start-date 2026-12-03 --end-date 2026-12-21 --lead-time 2880 --lead-time-in-business-days
 ```
 
 ### Send a meeting's bookings to a specific calendar
