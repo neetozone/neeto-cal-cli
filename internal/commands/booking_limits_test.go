@@ -1,6 +1,7 @@
 package commands
 
 import (
+	json "encoding/json/v2"
 	"os"
 	"path/filepath"
 	"testing"
@@ -71,5 +72,36 @@ func TestBookingLimitsBody_RejectsMissingOrConflictingInput(t *testing.T) {
 		if _, err := bookingLimitsBody(cmd); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
+	}
+}
+
+func TestReadableBookingLimits_SummarizesWeekdayLimits(t *testing.T) {
+	data := `{"email":"o@x.com","booking_limits":[` +
+		`{"period":"day","limit":null,"limits_by_weekday":[{"days":["Monday","Tuesday"],"limit":2},{"days":["Friday"],"limit":1}]},` +
+		`{"period":"week","limit":10,"limits_by_weekday":[]}]}`
+
+	var got struct {
+		BookingLimits []struct {
+			Period          string `json:"period"`
+			LimitsByWeekday string `json:"limits_by_weekday"`
+		} `json:"booking_limits"`
+	}
+	if err := json.Unmarshal(readableBookingLimits([]byte(data)), &got); err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{"Monday, Tuesday: 2; Friday: 1", ""}
+	for i, limit := range got.BookingLimits {
+		if limit.LimitsByWeekday != want[i] {
+			t.Errorf("%s limits_by_weekday = %q, want %q", limit.Period, limit.LimitsByWeekday, want[i])
+		}
+	}
+}
+
+func TestReadableBookingLimits_LeavesUnexpectedDataAlone(t *testing.T) {
+	data := `{"error":"nope"}`
+
+	if got := string(readableBookingLimits([]byte(data))); got != data {
+		t.Errorf("got %s, want %s", got, data)
 	}
 }

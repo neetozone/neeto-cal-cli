@@ -1,10 +1,14 @@
 package commands
 
 import (
+	"encoding/json/jsontext"
+	json "encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 
+	"github.com/neetozone/neeto-cli-commons/v2/output"
 	"github.com/spf13/cobra"
 )
 
@@ -34,7 +38,7 @@ var bookingLimitsShowCmd = &cobra.Command{
 			return err
 		}
 
-		printResource(data, nil)
+		printBookingLimits(data, printResource)
 		return nil
 	},
 }
@@ -61,7 +65,7 @@ var bookingLimitsUpdateCmd = &cobra.Command{
 			return err
 		}
 
-		printActionResult(data, nil)
+		printBookingLimits(data, printActionResult)
 		return nil
 	},
 }
@@ -86,7 +90,7 @@ var meetingsBookingLimitsShowCmd = &cobra.Command{
 			return err
 		}
 
-		printResource(data, nil)
+		printBookingLimits(data, printResource)
 		return nil
 	},
 }
@@ -111,19 +115,19 @@ var meetingsBookingLimitsUpdateCmd = &cobra.Command{
 			return err
 		}
 
-		printActionResult(data, nil)
+		printBookingLimits(data, printActionResult)
 		return nil
 	},
 }
 
 func bookingLimitsBody(cmd *cobra.Command) (map[string]any, error) {
-	clear, _ := cmd.Flags().GetBool("clear")
+	clearAll, _ := cmd.Flags().GetBool("clear")
 	jsonFile, _ := cmd.Flags().GetString("json-file")
 
 	switch {
-	case clear && jsonFile != "":
+	case clearAll && jsonFile != "":
 		return nil, errors.New("pass either --json-file or --clear, not both")
-	case clear:
+	case clearAll:
 		return map[string]any{"booking_limits": []any{}}, nil
 	case jsonFile == "":
 		return nil, errors.New("pass --json-file with the new limits, or --clear to remove them all")
@@ -139,6 +143,50 @@ func bookingLimitsBody(cmd *cobra.Command) (map[string]any, error) {
 	return body, nil
 }
 
+// The terminal table drops nested lists, so weekday limits are shown as text there.
+func printBookingLimits(data jsontext.Value, printer func(jsontext.Value, []output.Breadcrumb)) {
+	if !app.Printer.Toon && !app.Printer.UseJSON() {
+		data = readableBookingLimits(data)
+	}
+	printer(data, nil)
+}
+
+func readableBookingLimits(data jsontext.Value) jsontext.Value {
+	var body map[string]any
+	if err := json.Unmarshal(data, &body); err != nil {
+		return data
+	}
+	limits, ok := body["booking_limits"].([]any)
+	if !ok {
+		return data
+	}
+
+	for _, limit := range limits {
+		row, ok := limit.(map[string]any)
+		if !ok {
+			continue
+		}
+		weekdayRows, _ := row["limits_by_weekday"].([]any)
+		parts := make([]string, 0, len(weekdayRows))
+		for _, weekdayRow := range weekdayRows {
+			weekday, _ := weekdayRow.(map[string]any)
+			days, _ := weekday["days"].([]any)
+			names := make([]string, 0, len(days))
+			for _, day := range days {
+				names = append(names, fmt.Sprint(day))
+			}
+			parts = append(parts, fmt.Sprintf("%s: %v", strings.Join(names, ", "), weekday["limit"]))
+		}
+		row["limits_by_weekday"] = strings.Join(parts, "; ")
+	}
+
+	readable, err := json.Marshal(body)
+	if err != nil {
+		return data
+	}
+	return readable
+}
+
 func addBookingLimitsUpdateFlags(cmd *cobra.Command) {
 	cmd.Flags().String("json-file", "", bookingLimitsJSONHelp)
 	cmd.Flags().Bool("clear", false, "Remove all booking limits")
@@ -148,10 +196,10 @@ func init() {
 	register(func(root *cobra.Command) { root.AddCommand(bookingLimitsCmd) })
 
 	bookingLimitsCmd.AddCommand(bookingLimitsShowCmd)
-	bookingLimitsShowCmd.Flags().String("email", "", "Team member's email; defaults to you when logged in")
+	bookingLimitsShowCmd.Flags().String("email", "", "Team member's email; defaults to you")
 
 	bookingLimitsCmd.AddCommand(bookingLimitsUpdateCmd)
-	bookingLimitsUpdateCmd.Flags().String("email", "", "Team member's email; defaults to you when logged in")
+	bookingLimitsUpdateCmd.Flags().String("email", "", "Team member's email; defaults to you")
 	addBookingLimitsUpdateFlags(bookingLimitsUpdateCmd)
 
 	meetingsCmd.AddCommand(meetingsBookingLimitsCmd)

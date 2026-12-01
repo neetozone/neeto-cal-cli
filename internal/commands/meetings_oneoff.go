@@ -26,6 +26,16 @@ var meetingsOneOffLinkCmd = &cobra.Command{
 	},
 }
 
+var meetingsOneOffLinksCreateCmd = &cobra.Command{
+	Use:   "create <meeting-sid>",
+	Short: "Create a one-off link for a meeting",
+	Args:  cobra.ExactArgs(1),
+	RunE:  meetingsOneOffLinkCmd.RunE,
+}
+
 func init() {
+	meetingsOneOffLinkCmd.Deprecated = "use 'meetings one-off-links create' instead"
+	meetingsOneOffLinkCmd.Hidden = true
 	meetingsCmd.AddCommand(meetingsOneOffLinkCmd)
+	meetingsOneOffLinksCmd.AddCommand(meetingsOneOffLinksCreateCmd)
 }

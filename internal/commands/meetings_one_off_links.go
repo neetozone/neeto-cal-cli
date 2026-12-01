@@ -8,7 +8,7 @@ import (
 
 var meetingsOneOffLinksCmd = &cobra.Command{
 	Use:   "one-off-links",
-	Short: "List and close a meeting's one-off links",
+	Short: "Create, list and close a meeting's one-off links",
 }
 
 var meetingsOneOffLinksListCmd = &cobra.Command{

@@ -118,7 +118,7 @@ Required flags are marked with `*`. All list commands also accept
 | `meetings delete` | `<sid>` | — |
 | `meetings slots` | `<meeting-sid>` | `--year*` (int), `--month*` (int 1-12), `--day` (int), `--time-zone*`, `--host-email` (only that host's slots on a round-robin or multi-host meeting), `--override-availability` (every future time, including times outside availability; host or admin only), `--duration` (int minutes; must be one of the meeting's durations), `--add-on-service-ids` (csv; their time is added to the slot) |
 | `meetings unavailable-slots` | `<meeting-sid>` | `--year*` (int), `--month*` (int 1-12), `--time-zone*`, `--day` (int), `--host-email`, `--duration` (int minutes). Host or admin only. Explains why times are blocked |
-| `meetings one-off-link` | `<meeting-sid>` | — |
+| `meetings one-off-links create` | `<meeting-sid>` | — (`meetings one-off-link` still works but is deprecated) |
 | `meetings one-off-links list` | `<meeting-sid>` | `--status` (`active` default = not yet booked, `used` = booked, `all` = also closed links) |
 | `meetings one-off-links delete` | `<meeting-sid> <slug>` | — Closes an unused link so it can't be booked; a used link can't be closed |
 | `meetings booking-limits show` | `<meeting-sid>` | — |
@@ -148,15 +148,15 @@ Required flags are marked with `*`. All list commands also accept
 - `meetings create|update` → `{"data": {"meeting": {…}}}`. `--quiet` prints the `sid` only.
 - `meetings delete` → empty body (204). `--quiet` prints `success`.
 - `meetings slots` → `{"data": {"slots": [{"date":"YYYY-MM-DD","start_time":"HH:MM","end_time":"HH:MM"}…]}}`. With `--override-availability` each slot also has `is_available` and `already_overridden` (another overridden booking already takes it).
-- `meetings one-off-link` → `{"data": {"url": "https://…"}}`.
-- `meetings one-off-links list` → `{"data": {"one_off_links": [{"slug","url","notes","status" (active/used/deleted),"booking_id","created_at"}], "pagination":…}}`. `delete` returns the closed link.
+- `meetings one-off-links create` → `{"data": {"one_off_link": {"slug","url"}}}`.
+- `meetings one-off-links list` → `{"data": [{"slug","url","notes","status" (active/used/deleted),"booking_id","created_at"}], "pagination":…}`. `delete` returns the closed link.
 - `meetings booking-limits show|update` → `{"data": {"meeting_sid", "booking_limits": [{"period","limit","limits_by_weekday":[{"days":["Monday",…],"limit"}]}]}}`.
+- `meetings calendar-preferences show|update` → `{"data": {"calendar_preference": {"integration","override_calendars","event_add_calendars":[{"id","name","is_primary","is_editable"}],"override_conflict_check_calendars","conflict_check_calendars":[…],"busy_statuses","override_event_layout","summary_type","custom_summary","body","event_color","available_calendars":[…]}}}`. Pick calendar IDs from `available_calendars`: these are the host's calendars, and the list is empty unless the meeting is one-on-one. `update` changes only the flags passed. Turn a switch off with `--override-calendars=false`, and clear a list with `--event-add-calendar-ids ""`. Calendar overrides work only on one-on-one meetings, and read-only calendars (`is_editable: false`) can't receive events. `summary_type` is one of `host_and_client`, `client_and_host`, `meeting_name` or `custom` (`custom` needs `--custom-summary`). Group meetings allow only `meeting_name` and `custom`, and keep `--override-event-layout` on.
 
 **Booking window flags** (`meetings create|update`, only flags you pass are sent):
 `--lead-time` (minutes), `--lead-time-in-business-days` (needs a lead time in whole days, a multiple of 1440; setting a partial-day `--lead-time` alone turns it off), `--schedulable-range-type` (`indefinite`, `number_of_days_into_the_future`, `number_of_business_days_into_the_future`, `date_range`), `--schedulable-days` (with `number_of_days_into_the_future`), `--schedulable-business-days` (with `number_of_business_days_into_the_future`), `--start-date` / `--end-date` (`YYYY-MM-DD`, with `date_range`; on a link already using a date range you can pass just one). A range flag that doesn't match the range type is rejected.
 
 **Booking limits** cap how many bookings a team member or a meeting takes. Each limit has a `period` (`day`, `week`, `month`, or `total` for meetings only) and either a `limit` or `limits_by_weekday` (different limits for different days, `day` period). `update` replaces the whole set: read the current limits with `show`, change them, and send the full list back.
-- `meetings calendar-preferences show|update` → `{"data": {"calendar_preference": {"integration","override_calendars","event_add_calendars":[{"id","name","is_primary","is_editable"}],"override_conflict_check_calendars","conflict_check_calendars":[…],"busy_statuses","override_event_layout","summary_type","custom_summary","body","event_color","available_calendars":[…]}}}`. Pick calendar IDs from `available_calendars`: these are the host's calendars, and the list is empty unless the meeting is one-on-one. `update` changes only the flags passed. Turn a switch off with `--override-calendars=false`, and clear a list with `--event-add-calendar-ids ""`. Calendar overrides work only on one-on-one meetings, and read-only calendars (`is_editable: false`) can't receive events. `summary_type` is one of `host_and_client`, `client_and_host`, `meeting_name` or `custom` (`custom` needs `--custom-summary`). Group meetings allow only `meeting_name` and `custom`, and keep `--override-event-layout` on.
 
 ### Bookings
 
@@ -434,7 +434,7 @@ done
 
 ### Create a one-off meeting link
 ```bash
-neetocal meetings one-off-link mtg_abc123
+neetocal meetings one-off-links create mtg_abc123
 ```
 
 ### Close a one-off link sent by mistake
