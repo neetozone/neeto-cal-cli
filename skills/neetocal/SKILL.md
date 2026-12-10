@@ -164,7 +164,7 @@ Required flags are marked with `*`. All list commands also accept
 |---|---|---|
 | `bookings list` | — | `--host-email`, `--client-email`, `--type` (`upcoming`/`past`/`cancelled`/`incomplete`), `--sorting-key` (`created_at`/`starts_at`), `--sorting-order` (`asc`/`desc`), `--search` (min 3 chars; matches client name/email/sid, meeting name, host name/email and form answers, e.g. `acme.com`), `--meeting-sid`, `--starts-after` / `--starts-before` (ISO 8601 datetime or `YYYY-MM-DD`), `--parent-booking-id` (only bookings created together with this booking, such as pre-bookings) |
 | `bookings show` | `<id>` | — |
-| `bookings create` | — | `--meeting-slug*`, `--email` (required unless the meeting identifies clients by phone; pass `--email` or `--phonenumber`), `--phonenumber` (international format; required when the meeting identifies clients by phone), `--name*`, `--slot-date*` (YYYY-MM-DD), `--slot-start-time*` (HH:MM), `--time-zone*`, `--preferred-meeting-spot`, `--override-availability` (book outside the meeting's availability; host or admin only), `--host-email` (host to assign on a multi-host meeting; needs `--override-availability` unless clients can choose the host), `--metadata` (JSON object, e.g. `'{"source":"crm"}'`), `--form-responses` (JSON object keyed by question field code), `--add-on-service-ids` (csv), `--reserve-slot` (reserve without a payment link), `--send-payment-link` (default true; `--send-payment-link=false` to skip) |
+| `bookings create` | — | `--meeting-slug*`, `--email` (required unless the meeting identifies clients by phone; pass `--email` or `--phonenumber`), `--phonenumber` (international format; required when the meeting identifies clients by phone), `--name*`, `--slot-date*` (YYYY-MM-DD), `--slot-start-time*` (HH:MM), `--time-zone*`, `--preferred-meeting-spot`, `--override-availability` (book outside the meeting's availability; host or admin only), `--host-email` (host to assign on a multi-host meeting; needs `--override-availability` unless clients can choose the host), `--metadata` (JSON object, e.g. `'{"source":"crm"}'`), `--form-responses` (JSON object keyed by question field code), `--add-on-service-ids` (csv), `--reserve-slot` (reserve a paid meeting's slot until the client pays), `--send-payment-link` (default true; `--send-payment-link=false` to skip), `--confirm-without-payment` (confirm a paid booking without a payment link; the payment stays pending; not with `--reserve-slot`; needs the skip-payment permission), `--payment-received-via` (`online`/`cash`; records a payment already collected; needs `--confirm-without-payment`), `--transaction-id` (required with `--payment-received-via online`), `--payment-notes`, `--discount-code` (checked like on the booking page; needs `fee_id` in `--metadata`; a full-fee code confirms the booking and ignores `--reserve-slot`) |
 | `bookings update` | `<id>` | `--status` (`cancelled`/`approved`/`rejected`), `--cancel-reason`, `--rejection-reason`, `--slot-date`, `--slot-start-time`, `--time-zone`, `--reschedule-reason`, `--preferred-meeting-spot` (only with `--slot-date`/`--slot-start-time`), `--meeting-outcome-id` (pass `""` to clear the outcome), `--name`, `--phonenumber`, `--metadata` (JSON object, used when rescheduling), `--email` (reschedule reuses the existing booking's client details; pass `--name`/`--email` only to override), `--override-availability` (reschedule outside the meeting's availability; host or admin only; keeps the current host) (all partial — only flags the user sets are sent) |
 | `bookings payments create` | `<booking-id>` | `--payment-provider*`, `--identifier`, `--discount-code`, `--idempotency-key` (a retried request returns the same payment), `--amount` and `--currency` (cash only, for a meeting with no cash price; e.g. `150.00` `USD`), `--tip-value` (float percent), `--tip-is-custom` |
 | `bookings payments update` | `<booking-id> <payment-id>` | `--payment-provider*`, `--status*` (`successful`/`rejected`), `--notes`, `--vpa-address` (UPI VPA the payment was received on), `--performer-id` (team member confirming the payment; ignored when logged in as a user) |
@@ -375,6 +375,23 @@ neetocal bookings create --meeting-slug product-demo \
 
 neetocal bookings update bkg_123 --slot-date 2026-10-05 --slot-start-time 21:00 \
   --time-zone "America/New_York" --override-availability --quiet
+```
+
+### Confirm a paid booking without a payment link
+Needs the skip-payment permission. Without `--payment-received-via`, the payment stays pending until it is marked as paid.
+```bash
+# Payment already collected online
+neetocal bookings create --meeting-slug paid-consult \
+  --name "Eve Smith" --email eve@example.com \
+  --slot-date 2026-10-05 --slot-start-time 10:00 --time-zone "America/New_York" \
+  --metadata '{"fee_id":"fee_123"}' --confirm-without-payment \
+  --payment-received-via online --transaction-id TXN-42 --payment-notes "Paid by UPI"
+
+# With a discount code (a full-fee code confirms the booking on its own)
+neetocal bookings create --meeting-slug paid-consult \
+  --name "Eve Smith" --email eve@example.com \
+  --slot-date 2026-10-05 --slot-start-time 11:00 --time-zone "America/New_York" \
+  --metadata '{"fee_id":"fee_123"}' --discount-code SAVE50 --reserve-slot
 ```
 
 ### Find bookings for a domain in a date range
