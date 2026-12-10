@@ -30,6 +30,7 @@ func newBookingsUpdateTestCmd() *cobra.Command {
 		cmd.Flags().String(flag, "", "")
 	}
 	cmd.Flags().Bool("override-availability", false, "")
+	cmd.Flags().StringArray("host-email", nil, "")
 	return cmd
 }
 
@@ -361,5 +362,24 @@ func TestBookingUpdateBody_RejectsInvalidMetadata(t *testing.T) {
 
 	if err == nil || !strings.HasPrefix(err.Error(), "--metadata must be a JSON object: ") {
 		t.Errorf("err = %v, want --metadata must be a JSON object", err)
+	}
+}
+
+func TestBookingUpdateBody_SendsEveryHostEmailAsHostEmails(t *testing.T) {
+	cmd := newBookingsUpdateTestCmd()
+	for _, email := range []string{"oliver@example.com", "maya@example.com"} {
+		if err := cmd.Flags().Set("host-email", email); err != nil {
+			t.Fatalf("set host-email: %v", err)
+		}
+	}
+
+	body, err := bookingUpdateBody(cmd)
+	if err != nil {
+		t.Fatalf("body: %v", err)
+	}
+
+	want := map[string]interface{}{"host_emails": []string{"oliver@example.com", "maya@example.com"}}
+	if !reflect.DeepEqual(body, want) {
+		t.Errorf("body = %v, want %v", body, want)
 	}
 }
