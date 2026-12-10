@@ -279,6 +279,6 @@ func init() {
 	bookingsUpdateCmd.Flags().String("meeting-outcome-id", "", "Meeting outcome ID (pass an empty string to clear the outcome)")
 	bookingsUpdateCmd.Flags().String("phonenumber", "", "Client phone number (optional; overrides the existing booking's phone number when rescheduling)")
 	bookingsUpdateCmd.Flags().String("metadata", "", "Booking metadata as a JSON object, used when rescheduling")
-	bookingsUpdateCmd.Flags().StringArray("host-email", nil, "Change the host to this team member's email; repeat it for every host of a multi-host booking. Only for confirmed upcoming bookings; emails the host and the client; can't be combined with other changes")
+	bookingsUpdateCmd.Flags().StringArray("host-email", nil, "Change the host to this team member's email; repeat it for every host of a multi-host booking. Only for confirmed upcoming bookings; can't be combined with other changes")
 	bookingsUpdateCmd.Flags().Bool("override-availability", false, "Reschedule even if the new slot is outside the meeting's availability (host or admin only; use with --slot-date and --slot-start-time)")
 }
