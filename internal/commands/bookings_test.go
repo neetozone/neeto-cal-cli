@@ -39,12 +39,14 @@ func newBookingsCreateTestCmd() *cobra.Command {
 	for _, flag := range []string{
 		"meeting-slug", "email", "name", "slot-date", "slot-start-time", "time-zone",
 		"preferred-meeting-spot", "host-email", "phonenumber", "metadata", "form-responses", "add-on-service-ids",
+		"discount-code", "payment-received-via", "transaction-id", "payment-notes",
 	} {
 		cmd.Flags().String(flag, "", "")
 	}
 	cmd.Flags().Bool("override-availability", false, "")
 	cmd.Flags().Bool("reserve-slot", false, "")
 	cmd.Flags().Bool("send-payment-link", true, "")
+	cmd.Flags().Bool("confirm-without-payment", false, "")
 	return cmd
 }
 
@@ -273,6 +275,63 @@ func TestBookingCreateBody_SendsPhoneMetadataFormResponsesAndAddOns(t *testing.T
 	}
 	if !reflect.DeepEqual(body, want) {
 		t.Errorf("body = %v, want %v", body, want)
+	}
+}
+
+func TestBookingCreateBody_SendsConfirmWithoutPaymentWithCollectedPaymentAndDiscountCode(t *testing.T) {
+	cmd := newBookingsCreateTestCmd()
+	setFlags(t, cmd, map[string]string{
+		"meeting-slug":            "meeting-with-oliver",
+		"name":                    "Eve Smith",
+		"email":                   "eve@example.com",
+		"slot-date":               "2026-10-05",
+		"slot-start-time":         "10:00 AM",
+		"time-zone":               "Asia/Kolkata",
+		"metadata":                `{"fee_id":"fee-1"}`,
+		"discount-code":           "SAVE50",
+		"confirm-without-payment": "true",
+		"payment-received-via":    "online",
+		"transaction-id":          "TXN 77",
+		"payment-notes":           "Paid by UPI",
+	})
+
+	body, err := bookingCreateBody(cmd)
+	if err != nil {
+		t.Fatalf("body: %v", err)
+	}
+
+	want := map[string]interface{}{
+		"meeting_slug":            "meeting-with-oliver",
+		"name":                    "Eve Smith",
+		"email":                   "eve@example.com",
+		"slot_date":               "2026-10-05",
+		"slot_start_time":         "10:00 AM",
+		"time_zone":               "Asia/Kolkata",
+		"metadata":                map[string]any{"fee_id": "fee-1"},
+		"discount_code":           "SAVE50",
+		"confirm_without_payment": true,
+		"collected_payment": map[string]interface{}{
+			"received_via":   "online",
+			"transaction_id": "TXN 77",
+			"notes":          "Paid by UPI",
+		},
+	}
+	if !reflect.DeepEqual(body, want) {
+		t.Errorf("body = %v, want %v", body, want)
+	}
+}
+
+func TestBookingCreateBody_OmitsCollectedPaymentWhenNoPaymentFlagIsSet(t *testing.T) {
+	cmd := newBookingsCreateTestCmd()
+	setFlags(t, cmd, map[string]string{"email": "eve@example.com", "confirm-without-payment": "true"})
+
+	body, err := bookingCreateBody(cmd)
+	if err != nil {
+		t.Fatalf("body: %v", err)
+	}
+
+	if _, ok := body["collected_payment"]; ok {
+		t.Errorf("body = %v, want no collected_payment", body)
 	}
 }
 

@@ -127,6 +127,7 @@ func bookingCreateBody(cmd *cobra.Command) (map[string]interface{}, error) {
 		"host-email":             "host_email",
 		"email":                  "email",
 		"phonenumber":            "phonenumber",
+		"discount-code":          "discount_code",
 	} {
 		value, _ := cmd.Flags().GetString(flag)
 		if value != "" {
@@ -160,7 +161,35 @@ func bookingCreateBody(cmd *cobra.Command) (map[string]interface{}, error) {
 		body["override_availability"] = true
 	}
 
+	if confirm, _ := cmd.Flags().GetBool("confirm-without-payment"); confirm {
+		body["confirm_without_payment"] = true
+	}
+
+	if collectedPayment := collectedPaymentBody(cmd); collectedPayment != nil {
+		body["collected_payment"] = collectedPayment
+	}
+
 	return body, nil
+}
+
+func collectedPaymentBody(cmd *cobra.Command) map[string]interface{} {
+	payment := map[string]interface{}{}
+	for flag, key := range map[string]string{
+		"payment-received-via": "received_via",
+		"transaction-id":       "transaction_id",
+		"payment-notes":        "notes",
+	} {
+		value, _ := cmd.Flags().GetString(flag)
+		if value != "" {
+			payment[key] = value
+		}
+	}
+
+	if len(payment) == 0 {
+		return nil
+	}
+
+	return payment
 }
 
 var bookingsUpdateCmd = &cobra.Command{
@@ -261,7 +290,12 @@ func init() {
 	bookingsCreateCmd.Flags().String("metadata", "", "Booking metadata as a JSON object, such as '{\"source\":\"crm\"}'")
 	bookingsCreateCmd.Flags().String("form-responses", "", "Booking form answers as a JSON object keyed by question field code")
 	bookingsCreateCmd.Flags().String("add-on-service-ids", "", "Comma-separated IDs of the meeting's add-on services")
-	bookingsCreateCmd.Flags().Bool("reserve-slot", false, "Reserve the slot without sending a payment link")
+	bookingsCreateCmd.Flags().Bool("reserve-slot", false, "Reserve the slot of a paid meeting until the client pays (use --send-payment-link=false to skip the payment link)")
+	bookingsCreateCmd.Flags().Bool("confirm-without-payment", false, "Confirm a paid booking without sending a payment link; the payment stays pending until it is marked as paid (cannot be combined with --reserve-slot)")
+	bookingsCreateCmd.Flags().String("payment-received-via", "", "Record a payment already collected: online or cash (needs --confirm-without-payment)")
+	bookingsCreateCmd.Flags().String("transaction-id", "", "Transaction ID of the collected payment (required with --payment-received-via online)")
+	bookingsCreateCmd.Flags().String("payment-notes", "", "Note about the collected payment")
+	bookingsCreateCmd.Flags().String("discount-code", "", "Discount code for a paid meeting, checked like on the booking page (needs fee_id in --metadata); a code that covers the full fee confirms the booking")
 	bookingsCreateCmd.Flags().Bool("send-payment-link", true, "Send a payment link for a paid meeting (pass --send-payment-link=false to skip)")
 	markFlagsRequired(bookingsCreateCmd, "meeting-slug", "name", "slot-date", "slot-start-time", "time-zone")
 
