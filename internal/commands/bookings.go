@@ -37,25 +37,24 @@ var bookingsListCmd = &cobra.Command{
 func bookingsListParams(cmd *cobra.Command) url.Values {
 	params := paginationParams(cmd)
 
-	for flag, param := range map[string]string{
-		"host-email":        "host_email",
-		"client-email":      "client_email",
-		"type":              "type",
-		"sorting-key":       "sorting_key",
-		"sorting-order":     "sorting_order",
-		"search":            "search",
-		"meeting-sid":       "meeting_sid",
-		"starts-after":      "starts_after",
-		"starts-before":     "starts_before",
-		"parent-booking-id": "parent_booking_id",
-	} {
-		value, _ := cmd.Flags().GetString(flag)
-		if value != "" {
-			params.Set(param, value)
-		}
-	}
+	bookingFilterParams(cmd, params)
+	setStringParams(cmd, params, "sorting-key", "sorting-order", "parent-booking-id")
 
 	return params
+}
+
+func bookingFilterParams(cmd *cobra.Command, params url.Values) {
+	setStringParams(cmd, params, "host-email", "client-email", "type", "search", "meeting-sid", "starts-after", "starts-before")
+}
+
+func addBookingFilterFlags(cmd *cobra.Command) {
+	cmd.Flags().String("host-email", "", "Only bookings whose main host has this email")
+	cmd.Flags().String("client-email", "", "Only bookings of this client")
+	cmd.Flags().String("type", "", "Only bookings of this type (upcoming, past, cancelled, incomplete)")
+	cmd.Flags().String("search", "", "Search text, min 3 chars (client name/email/sid, meeting name, host name/email, form answers)")
+	cmd.Flags().String("meeting-sid", "", "Only bookings of this meeting")
+	cmd.Flags().String("starts-after", "", "Only bookings starting at or after this time (ISO 8601 datetime or YYYY-MM-DD)")
+	cmd.Flags().String("starts-before", "", "Only bookings starting before this time (ISO 8601 datetime or YYYY-MM-DD)")
 }
 
 var bookingsShowCmd = &cobra.Command{
@@ -263,15 +262,9 @@ func init() {
 
 	bookingsCmd.AddCommand(bookingsListCmd)
 	addPaginationFlags(bookingsListCmd)
-	bookingsListCmd.Flags().String("host-email", "", "Filter by host email")
-	bookingsListCmd.Flags().String("client-email", "", "Filter by client email")
-	bookingsListCmd.Flags().String("type", "", "Filter by type (upcoming, past, cancelled, incomplete)")
+	addBookingFilterFlags(bookingsListCmd)
 	bookingsListCmd.Flags().String("sorting-key", "", "Sort by field (created_at, starts_at)")
 	bookingsListCmd.Flags().String("sorting-order", "", "Sort order (asc, desc)")
-	bookingsListCmd.Flags().String("search", "", "Search text, min 3 chars (client name/email/sid, meeting name, host name/email, form answers)")
-	bookingsListCmd.Flags().String("meeting-sid", "", "Filter by meeting SID")
-	bookingsListCmd.Flags().String("starts-after", "", "Only bookings starting at or after this time (ISO 8601 datetime or YYYY-MM-DD)")
-	bookingsListCmd.Flags().String("starts-before", "", "Only bookings starting before this time (ISO 8601 datetime or YYYY-MM-DD)")
 	bookingsListCmd.Flags().String("parent-booking-id", "", "Only bookings created together with this booking, such as pre-bookings")
 
 	bookingsCmd.AddCommand(bookingsShowCmd)

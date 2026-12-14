@@ -39,15 +39,7 @@ func meetingSlotCheckParams(cmd *cobra.Command) url.Values {
 		params.Set("time_zone", timeZone)
 	}
 
-	duration, _ := cmd.Flags().GetInt("duration")
-	if duration > 0 {
-		params.Set("duration", fmt.Sprintf("%d", duration))
-	}
-
-	addOnServiceIDs, _ := cmd.Flags().GetString("add-on-service-ids")
-	for _, id := range splitCSV(addOnServiceIDs) {
-		params.Add("add_on_service_ids[]", id)
-	}
+	slotSizeParams(cmd, params)
 
 	return params
 }
@@ -58,8 +50,7 @@ func init() {
 	meetingsSlotsCheckCmd.Flags().String("date", "", "Date to check (YYYY-MM-DD)")
 	meetingsSlotsCheckCmd.Flags().String("time", "", "Start time to check (HH:MM or HH:MM AM/PM)")
 	meetingsSlotsCheckCmd.Flags().String("time-zone", "", timeZoneUsage)
-	meetingsSlotsCheckCmd.Flags().Int("duration", 0, "Slot length in minutes; must be one of the meeting's durations")
-	meetingsSlotsCheckCmd.Flags().String("add-on-service-ids", "", "Comma-separated add-on service IDs whose time is added to the slot")
+	addSlotSizeFlags(meetingsSlotsCheckCmd)
 
 	markFlagsRequired(meetingsSlotsCheckCmd, "date", "time")
 }

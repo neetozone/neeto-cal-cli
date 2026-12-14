@@ -33,20 +33,7 @@ var reportsRevenueCmd = &cobra.Command{
 func reportsRevenueParams(cmd *cobra.Command) url.Values {
 	params := url.Values{}
 
-	for flag, param := range map[string]string{
-		"period":       "period",
-		"time-zone":    "time_zone",
-		"start-date":   "start_date",
-		"end-date":     "end_date",
-		"group-by":     "group_by",
-		"meeting-name": "meeting_name",
-		"package-name": "package_name",
-	} {
-		value, _ := cmd.Flags().GetString(flag)
-		if value != "" {
-			params.Set(param, value)
-		}
-	}
+	setStringParams(cmd, params, "period", "time-zone", "start-date", "end-date", "group-by", "meeting-name", "package-name")
 
 	return params
 }

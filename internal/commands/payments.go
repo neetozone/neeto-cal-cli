@@ -57,12 +57,16 @@ var refundsListCmd = &cobra.Command{
 
 func paymentFilterParams(cmd *cobra.Command) url.Values {
 	params := paginationParams(cmd)
-	for _, flag := range []string{"from-time", "to-time", "status", "type", "meeting-sid"} {
+	setStringParams(cmd, params, "from-time", "to-time", "status", "type", "meeting-sid")
+	return params
+}
+
+func setStringParams(cmd *cobra.Command, params url.Values, flags ...string) {
+	for _, flag := range flags {
 		if value, _ := cmd.Flags().GetString(flag); value != "" {
 			params.Set(strings.ReplaceAll(flag, "-", "_"), value)
 		}
 	}
-	return params
 }
 
 func addPaymentFilterFlags(cmd *cobra.Command, records, statusHelp string) {

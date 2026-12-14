@@ -10,10 +10,8 @@ import (
 
 func newBookingsCountTestCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "count"}
-	for _, flag := range []string{
-		"host-email", "client-email", "type", "statuses", "search", "meeting-sid", "meeting-name",
-		"starts-after", "starts-before", "ends-after", "group-by", "period", "time-zone",
-	} {
+	addBookingFilterFlags(cmd)
+	for _, flag := range []string{"statuses", "meeting-name", "ends-after", "group-by", "period", "time-zone"} {
 		cmd.Flags().String(flag, "", "")
 	}
 	return cmd
