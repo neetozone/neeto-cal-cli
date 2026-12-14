@@ -58,7 +58,7 @@ func bookingsCountParams(cmd *cobra.Command) url.Values {
 
 func init() {
 	bookingsCmd.AddCommand(bookingsCountCmd)
-	bookingsCountCmd.Flags().String("host-email", "", "Only bookings of this host; a booking counts for every host, co-hosts included")
+	bookingsCountCmd.Flags().String("host-email", "", "Only bookings whose main host has this email")
 	bookingsCountCmd.Flags().String("client-email", "", "Only bookings of this client")
 	bookingsCountCmd.Flags().String("type", "", "Only bookings of this type (upcoming, past, cancelled, incomplete)")
 	bookingsCountCmd.Flags().String("statuses", "", "Comma-separated booking statuses to count, e.g. confirmed,pending")
