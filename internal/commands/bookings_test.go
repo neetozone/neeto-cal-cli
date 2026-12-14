@@ -39,7 +39,7 @@ func newBookingsCreateTestCmd() *cobra.Command {
 	for _, flag := range []string{
 		"meeting-slug", "email", "name", "slot-date", "slot-start-time", "time-zone",
 		"preferred-meeting-spot", "host-email", "phonenumber", "metadata", "form-responses", "add-on-service-ids",
-		"discount-code", "payment-received-via", "transaction-id", "payment-notes",
+		"discount-code", "payment-received-via", "transaction-id", "payment-notes", "utm-source",
 	} {
 		cmd.Flags().String(flag, "", "")
 	}
@@ -318,6 +318,21 @@ func TestBookingCreateBody_SendsConfirmWithoutPaymentWithCollectedPaymentAndDisc
 	}
 	if !reflect.DeepEqual(body, want) {
 		t.Errorf("body = %v, want %v", body, want)
+	}
+}
+
+func TestBookingCreateBody_SendsUtmSource(t *testing.T) {
+	cmd := newBookingsCreateTestCmd()
+	setFlags(t, cmd, requiredBookingCreateFlags)
+	setFlags(t, cmd, map[string]string{"utm-source": "linkedin"})
+
+	body, err := bookingCreateBody(cmd)
+	if err != nil {
+		t.Fatalf("body: %v", err)
+	}
+
+	if body["utm_source"] != "linkedin" {
+		t.Errorf("utm_source = %v, want linkedin", body["utm_source"])
 	}
 }
 
