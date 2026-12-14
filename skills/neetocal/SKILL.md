@@ -105,7 +105,9 @@ Use this whenever a user asks about a flag or command not covered below.
 ## Command reference
 
 Required flags are marked with `*`. All list commands also accept
-`--page` / `--page-size`.
+`--page` / `--page-size`, except `bookings emails list`, `bookings sms-messages list`,
+`bookings whatsapp-messages list`, `bookings webhook-deliveries list` and
+`meetings email-templates list`, which return one capped list and take no page flags.
 
 ### Meetings
 
@@ -118,6 +120,8 @@ Required flags are marked with `*`. All list commands also accept
 | `meetings delete` | `<sid>` | — |
 | `meetings slots` | `<meeting-sid>` | `--year*` (int), `--month*` (int 1-12), `--day` (int), `--time-zone*`, `--host-email` (only that host's slots on a round-robin or multi-host meeting), `--override-availability` (every future time, including times outside availability; host or admin only), `--duration` (int minutes; must be one of the meeting's durations), `--add-on-service-ids` (csv; their time is added to the slot) |
 | `meetings unavailable-slots` | `<meeting-sid>` | `--year*` (int), `--month*` (int 1-12), `--time-zone*`, `--day` (int), `--host-email`, `--duration` (int minutes). Host or admin only. Explains why times are blocked |
+| `meetings slots check` | `<meeting-sid>` | `--date*` (`YYYY-MM-DD`), `--time*` (`HH:MM` or `HH:MM AM/PM`), `--time-zone` (defaults to your own time zone), `--duration` (int minutes), `--add-on-service-ids` (csv). Says whether that exact start time can be booked, with the reasons and each host's availability |
+| `meetings email-templates list` | `<meeting-sid>` | — Shows each email template of the meeting, whether it is on and where it comes from; no page flags |
 | `meetings one-off-links create` | `<meeting-sid>` | — (`meetings one-off-link` still works but is deprecated) |
 | `meetings one-off-links list` | `<meeting-sid>` | `--status` (`active` default = not yet booked, `used` = booked, `all` = also closed links) |
 | `meetings one-off-links delete` | `<meeting-sid> <slug>` | — Closes an unused link so it can't be booked; a used link can't be closed |
@@ -168,6 +172,13 @@ Required flags are marked with `*`. All list commands also accept
 | `bookings update` | `<id>` | `--status` (`cancelled`/`approved`/`rejected`), `--cancel-reason`, `--rejection-reason`, `--slot-date`, `--slot-start-time`, `--time-zone`, `--reschedule-reason`, `--preferred-meeting-spot` (only with `--slot-date`/`--slot-start-time`), `--meeting-outcome-id` (pass `""` to clear the outcome), `--name`, `--phonenumber`, `--metadata` (JSON object, used when rescheduling), `--email` (reschedule reuses the existing booking's client details; pass `--name`/`--email` only to override), `--override-availability` (reschedule outside the meeting's availability; host or admin only; keeps the current host), `--host-email` (change the host; repeat for every host of a multi-host booking; confirmed upcoming bookings with a client email only; emails the client, and the new host unless the meeting's confirmation emails are off; can't be combined with other changes) (all partial — only flags the user sets are sent) |
 | `bookings payments create` | `<booking-id>` | `--payment-provider*`, `--identifier`, `--discount-code`, `--idempotency-key` (a retried request returns the same payment), `--amount` and `--currency` (cash only, for a meeting with no cash price; e.g. `150.00` `USD`), `--tip-value` (float percent), `--tip-is-custom` |
 | `bookings payments update` | `<booking-id> <payment-id>` | `--payment-provider*`, `--status*` (`successful`/`rejected`), `--notes`, `--vpa-address` (UPI VPA the payment was received on), `--performer-id` (team member confirming the payment; ignored when logged in as a user) |
+| `bookings count` | — | `--host-email` (main host only, like `bookings list`; `--group-by host` still counts a booking for every host), `--client-email`, `--type`, `--statuses` (csv), `--search`, `--meeting-sid`, `--meeting-name` (part of a name, deleted meetings too), `--starts-after`, `--starts-before`, `--ends-after`, `--period` (`today`, `this_week`, `last_month`...), `--time-zone`, `--group-by` (`status`/`type`/`host`/`meeting`/`day`/`week`/`month`). Returns totals, not a list |
+| `bookings refunds create` | `<booking-id>` | `--refund-percentage*` (int 1-100), `--idempotency-key` (a retried request returns the same refund) |
+| `bookings activities list` | `<booking-id>` | `--keys` (csv of activity keys), `--page`, `--page-size`. Created, rescheduled and cancelled history |
+| `bookings emails list` | `<booking-id>` | — Emails sent for the booking and their delivery status. Shows at most 40; no page flags |
+| `bookings sms-messages list` | `<booking-id>` | — SMS messages sent for the booking. Shows at most 40; no page flags; errors when SMS logs are off |
+| `bookings whatsapp-messages list` | `<booking-id>` | — WhatsApp messages sent for the booking. Shows at most 40; no page flags |
+| `bookings webhook-deliveries list` | `<booking-id>` | — Webhook deliveries made for the booking and the webhooks that could receive them. Shows at most 20; no page flags |
 
 **Response shapes**
 
@@ -304,6 +315,16 @@ Returns a token. Append it to a booking link as `?prefill_token=<token>` to open
 | `refunds list` | — | `--from-time`, `--to-time` (ISO 8601 datetime or `YYYY-MM-DD`), `--status` (default `successful`), `--type` (`booking`/`package_purchase`), `--meeting-sid`, `--page`, `--page-size` |
 
 Use these for payment reports over a date range. `--from-time` is inclusive and `--to-time` is exclusive. Each payment lists its refunds and `refunded_amount`; each refund includes the refunded payment. Refunds that are not successful yet are filtered by when they were requested. `--meeting-sid` returns booking payments only. Users with only "view own payments" get payments of the bookings they host.
+
+### Hosts, revenue & WhatsApp usage
+
+| Command | Positional | Flags |
+|---|---|---|
+| `hosts list` | — | `--search`, `--emails` (csv), `--page`, `--page-size`. Use it to find a host's email before filtering bookings or meetings |
+| `reports revenue` | — | `--period` (`this_month`, `last_month`...), `--start-date`, `--end-date` (`YYYY-MM-DD`), `--time-zone`, `--group-by` (`overall` default, `host`, `meeting`, `client`, `package`), `--meeting-name`, `--package-name`. Default window is the last 30 days |
+| `whatsapp-usage show` | — | — Free allowance, remaining balance, monthly usage and purchased packs |
+
+`bookings count`, `reports revenue`, `whatsapp-usage show` and `meetings slots check` return one object, not a list: read the fields from `data`. `reports revenue` with `--group-by overall` has `revenue`, `refunds`, `paid_bookings_count`, `free_bookings_count` and `conversion_rate`; the other groupings have `rows`. The booking log commands (`emails`, `sms-messages`, `whatsapp-messages`, `webhook-deliveries`) also return `total_count`, a flag such as `more_emails_exist` when the cap cut the list, and a link to the full log in NeetoCal; use `--json` to read them.
 
 ### Diagnostics & IDE setup
 
