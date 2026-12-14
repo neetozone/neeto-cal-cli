@@ -128,6 +128,7 @@ func bookingCreateBody(cmd *cobra.Command) (map[string]interface{}, error) {
 		"email":                  "email",
 		"phonenumber":            "phonenumber",
 		"discount-code":          "discount_code",
+		"utm-source":             "utm_source",
 	} {
 		value, _ := cmd.Flags().GetString(flag)
 		if value != "" {
@@ -288,6 +289,7 @@ func init() {
 	bookingsCreateCmd.Flags().String("host-email", "", "Host to assign on a meeting with several hosts (needs --override-availability unless clients can choose the host)")
 	bookingsCreateCmd.Flags().String("phonenumber", "", "Client phone number in international format (required when the meeting identifies clients by phone)")
 	bookingsCreateCmd.Flags().String("metadata", "", "Booking metadata as a JSON object, such as '{\"source\":\"crm\"}'")
+	bookingsCreateCmd.Flags().String("utm-source", "", "Where the client came from, such as linkedin; the booking is counted under it in Reports > Popular channels")
 	bookingsCreateCmd.Flags().String("form-responses", "", "Booking form answers as a JSON object keyed by question field code")
 	bookingsCreateCmd.Flags().String("add-on-service-ids", "", "Comma-separated IDs of the meeting's add-on services")
 	bookingsCreateCmd.Flags().Bool("reserve-slot", false, "Reserve the slot of a paid meeting until the client pays (use --send-payment-link=false to skip the payment link)")
