@@ -301,11 +301,25 @@ Returns a token. Append it to a booking link as `?prefill_token=<token>` to open
 
 | Command | Positional | Flags |
 |---|---|---|
-| `packages list` | — | — |
+| `packages list` | — | `--page`, `--page-size` |
 | `packages show` | `<id>` | — |
-| `packages purchases list` | `<package-id>` | — |
+| `packages purchases list` | `<package-id>` | `--page`, `--page-size` |
 | `packages purchases show` | `<package-id> <purchase-id>` | — |
 | `discount-codes create` | — | `--code*`, `--kind*` (`percentage`/`fixed`), `--value*` (float), `--meeting-ids` (csv), `--expires-at` (ISO date) |
+
+The default `packages list` table shows the package type (`limit_by`: `bookings` or
+`duration`), booking allowance (`total_bookings`), and validity in days after
+purchase (`code_expiry_in_days`). The default `packages purchases list` table
+shows the effective deadline (`code_expires_at`). Add `--json` to any package or
+purchase list/show command to see all fields, or `--verbose` in an interactive
+terminal to expand each list record instead of using a table.
+
+- `code_validity_applies_to: booking_date`: clients must book by the deadline,
+  but the meeting can take place later.
+- `code_validity_applies_to: meeting_date`: clients must book by the deadline
+  and the meeting must start by it.
+- A host can override a purchase's deadline. `code_expires_at` is the effective
+  deadline returned by the API, including any override; `null` means no deadline.
 
 ### Payments & refunds
 
