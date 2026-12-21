@@ -171,6 +171,28 @@ func TestIntroPageSectionUpdateBody_SendsPropertiesAndVisibility(t *testing.T) {
 	}
 }
 
+func TestIntroPageSectionUpdateBody_PutsTheJSONFileUnderProperties(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "section.json")
+	if err := os.WriteFile(path, []byte(`{"title":"Feel better"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := &cobra.Command{Use: "update"}
+	cmd.Flags().String("properties", "", "")
+	cmd.Flags().String("json-file", "", "")
+	cmd.Flags().Bool("enabled", true, "")
+	setFlags(t, cmd, map[string]string{"json-file": path})
+
+	body, err := introPageSectionUpdateBody(cmd)
+	if err != nil {
+		t.Fatalf("build body: %v", err)
+	}
+
+	want := map[string]any{"section": map[string]any{"properties": map[string]any{"title": "Feel better"}}}
+	if !reflect.DeepEqual(body, want) {
+		t.Errorf("body = %v, want %v", body, want)
+	}
+}
+
 func TestIntroPageSectionPath_EscapesIDs(t *testing.T) {
 	if got := introPageSectionPath("page 1", "sec/2"); got != "/intro-pages/page%201/sections/sec%2F2" {
 		t.Errorf("path = %q", got)
