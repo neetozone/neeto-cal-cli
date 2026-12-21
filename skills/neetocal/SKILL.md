@@ -122,7 +122,7 @@ Required flags are marked with `*`. All list commands also accept
 | `meetings unavailable-slots` | `<meeting-sid>` | `--year*` (int), `--month*` (int 1-12), `--time-zone*`, `--day` (int), `--host-email`, `--duration` (int minutes). Host or admin only. Explains why times are blocked |
 | `meetings slots check` | `<meeting-sid>` | `--date*` (`YYYY-MM-DD`), `--time*` (`HH:MM` or `HH:MM AM/PM`), `--time-zone` (defaults to your own time zone), `--duration` (int minutes), `--add-on-service-ids` (csv). Says whether that exact start time can be booked, with the reasons and each host's availability |
 | `meetings email-templates list` | `<meeting-sid>` | — Shows each email template of the meeting, whether it is on and where it comes from; no page flags |
-| `meetings one-off-links create` | `<meeting-sid>` | — (`meetings one-off-link` still works but is deprecated) |
+| `meetings one-off-links create` | `<meeting-sid>` | `--notes` (internal notes for the team, plain text; copied to the booking made through the link) (`meetings one-off-link` still works but is deprecated and takes no notes) |
 | `meetings one-off-links list` | `<meeting-sid>` | `--status` (`active` default = not yet booked, `used` = booked, `all` = also closed links) |
 | `meetings one-off-links delete` | `<meeting-sid> <slug>` | — Closes an unused link so it can't be booked; a used link can't be closed |
 | `meetings booking-limits show` | `<meeting-sid>` | — |
@@ -488,7 +488,7 @@ done
 
 ### Create a one-off meeting link
 ```bash
-neetocal meetings one-off-links create mtg_abc123
+neetocal meetings one-off-links create mtg_abc123 --notes "VIP client, asked for a demo"
 ```
 
 ### Close a one-off link sent by mistake
