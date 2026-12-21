@@ -321,6 +321,34 @@ terminal to expand each list record instead of using a table.
 - A host can override a purchase's deadline. `code_expires_at` is the effective
   deadline returned by the API, including any override; `null` means no deadline.
 
+### Intro pages
+
+| Command | Positional | Flags |
+|---|---|---|
+| `intro-pages list` | — | `--search` (title or slug), `--page`, `--page-size` |
+| `intro-pages show` | `<id>` | — Includes the page's sections, scheduling links and packages |
+| `intro-pages create` | — | `--title*`, `--slug*`, `--description`, `--profession` (built-in list only, default `others`; see `--help`), `--set-as-root`, `--scheduling-links`, `--packages`, `--json-file` |
+| `intro-pages update` | `<id>` | `--title`, `--slug`, `--description`, `--disabled` (`--disabled=false` turns it back on), `--set-as-root`, `--scheduling-links`, `--packages`, `--json-file` |
+| `intro-pages delete` | `<id>` | — The homepage cannot be deleted |
+| `intro-pages clone` | `<id>` | — |
+| `intro-pages publish` | `<id>` | — Makes the draft live for visitors |
+| `intro-pages settings show` | `<intro-page-id>` | — SEO and access control |
+| `intro-pages settings update-seo` | `<intro-page-id>` | `--title`, `--title-suffix`, `--description`, `--keywords` (csv, replaces), `--allow-search-engine-crawl`, `--json-file` |
+| `intro-pages settings update-access-control` | `<intro-page-id>` | `--auth` (`no`/`basic`/`email`/`session`/`invited`), `--password`, `--allowed-keywords` (csv), `--invite-emails` (csv), `--send-invitation-email` (default true), `--json-file` |
+| `intro-pages sections add` | `<intro-page-id>` | `--kind*` (`header`, `hero`, `about`, `services`, `gallery`, `video`, `teams`, `testimonials`, `faq`, `map`, `footer`...), `--after-section-id` (default: end of the page) |
+| `intro-pages sections update` | `<intro-page-id> <section-id>` | `--properties` (JSON object, replaces the content) or `--json-file`, `--enabled` (`--enabled=false` hides it) |
+| `intro-pages sections delete` | `<intro-page-id> <section-id>` | — |
+| `intro-pages sections duplicate` | `<intro-page-id> <section-id>` | — |
+| `intro-pages sections move` | `<intro-page-id> <section-id>` | `--position*` (starts at 1) |
+
+`--scheduling-links` and `--packages` take comma-separated meeting SIDs or package IDs, or a JSON array that also sets each card's badge and description, e.g. `'[{"sid":"abc123","badge":"Popular","card_description":"Free intro call"}]'`. On `update` they replace the page's lists. A page needs at least one scheduling link or package.
+
+- `create` sets the page up for the profession and publishes it.
+- Section changes go to the draft. Run `intro-pages publish` only when the person asks; visitors see the changes right away.
+- The scheduling and packages sections cannot be hidden or deleted.
+- `sections update --properties` replaces the section's content: start from the section in `intro-pages show` and change what you need. Images on other sites are copied into NeetoCal.
+- `update-access-control --invite-emails` emails every new invitee unless `--send-invitation-email=false`. It needs `--auth invited`.
+
 ### Payments & refunds
 
 | Command | Positional | Flags |
@@ -560,7 +588,7 @@ stderr. Common errors the agent should expect:
 
 - Dates: `YYYY-MM-DD`. Times: `HH:MM` (24-hour). Time zones: IANA names (`America/New_York`).
 - IDs: `meetings` uses short IDs (`sid`); `bookings`, `availabilities`,
-  `packages`, `discount-codes`, `meeting-templates`, `automation-rules` use
-  `id`. `PrintQuiet` picks whichever is present.
+  `packages`, `discount-codes`, `meeting-templates`, `automation-rules`,
+  `intro-pages` use `id`. `PrintQuiet` picks whichever is present.
 - For any flag or field not covered above, `neetocal commands` is
   authoritative.
