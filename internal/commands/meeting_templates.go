@@ -112,6 +112,8 @@ var meetingTemplatesCreateCmd = &cobra.Command{
 			body["duration"] = duration
 		}
 
+		setCancellationSettingsParams(cmd, body)
+
 		data, err := c.Post("/meeting-templates", body)
 		if err != nil {
 			return err
@@ -152,6 +154,8 @@ var meetingTemplatesUpdateCmd = &cobra.Command{
 		if slug != "" {
 			body["slug"] = slug
 		}
+
+		setCancellationSettingsParams(cmd, body)
 
 		data, err := c.Put(fmt.Sprintf("/meeting-templates/%s", args[0]), body)
 		if err != nil {
@@ -201,6 +205,7 @@ func init() {
 	meetingTemplatesCreateCmd.Flags().String("spot", "", "Meeting spot")
 	meetingTemplatesCreateCmd.Flags().Int("duration", 0, "Meeting duration in minutes")
 	meetingTemplatesCreateCmd.Flags().String("json-file", "", "Path to JSON file with template data")
+	addCancellationSettingsFlags(meetingTemplatesCreateCmd)
 	markFlagsRequired(meetingTemplatesCreateCmd, "name", "slug", "duration")
 	allowJSONFileToSatisfyRequiredFlags(meetingTemplatesCreateCmd)
 
@@ -208,6 +213,7 @@ func init() {
 	meetingTemplatesUpdateCmd.Flags().String("name", "", "Template name")
 	meetingTemplatesUpdateCmd.Flags().String("slug", "", "Template slug")
 	meetingTemplatesUpdateCmd.Flags().String("json-file", "", "Path to JSON file with template data")
+	addCancellationSettingsFlags(meetingTemplatesUpdateCmd)
 
 	meetingTemplatesCmd.AddCommand(meetingTemplatesDeleteCmd)
 }

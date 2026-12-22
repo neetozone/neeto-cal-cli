@@ -115,8 +115,8 @@ Required flags are marked with `*`. All list commands also accept
 |---|---|---|
 | `meetings list` | — | `--host-email`, `--search` |
 | `meetings show` | `<sid>` | — |
-| `meetings create` | — | `--name*`, `--slug*`, `--hosts*` (csv emails), `--kind` (e.g., `one_on_one`), `--spot` (e.g., `zoom`), `--duration*` (minutes, int), `--description`, booking window flags (below), `--json-file` |
-| `meetings update` | `<sid>` | `--name`, `--slug`, `--description`, `--hosts` (csv emails, optional — omit to keep current hosts), `--kind`, `--spot`, `--duration` (int), booking window flags (below), `--json-file` (partial) |
+| `meetings create` | — | `--name*`, `--slug*`, `--hosts*` (csv emails), `--kind` (e.g., `one_on_one`), `--spot` (e.g., `zoom`), `--duration*` (minutes, int), `--description`, booking window flags (below), cancellation flags (below), `--json-file` |
+| `meetings update` | `<sid>` | `--name`, `--slug`, `--description`, `--hosts` (csv emails, optional — omit to keep current hosts), `--kind`, `--spot`, `--duration` (int), booking window flags (below), cancellation flags (below), `--json-file` (partial) |
 | `meetings delete` | `<sid>` | — |
 | `meetings slots` | `<meeting-sid>` | `--year*` (int), `--month*` (int 1-12), `--day` (int), `--time-zone*`, `--host-email` (only that host's slots on a round-robin or multi-host meeting), `--override-availability` (every future time, including times outside availability; host or admin only), `--duration` (int minutes; must be one of the meeting's durations), `--add-on-service-ids` (csv; their time is added to the slot) |
 | `meetings unavailable-slots` | `<meeting-sid>` | `--year*` (int), `--month*` (int 1-12), `--time-zone*`, `--day` (int), `--host-email`, `--duration` (int minutes). Host or admin only. Explains why times are blocked |
@@ -159,6 +159,13 @@ Required flags are marked with `*`. All list commands also accept
 
 **Booking window flags** (`meetings create|update`, only flags you pass are sent):
 `--lead-time` (minutes), `--lead-time-in-business-days` (needs a lead time in whole days, a multiple of 1440; setting a partial-day `--lead-time` alone turns it off), `--schedulable-range-type` (`indefinite`, `number_of_days_into_the_future`, `number_of_business_days_into_the_future`, `date_range`), `--schedulable-days` (with `number_of_days_into_the_future`), `--schedulable-business-days` (with `number_of_business_days_into_the_future`), `--start-date` / `--end-date` (`YYYY-MM-DD`, with `date_range`; on a link already using a date range you can pass just one). A range flag that doesn't match the range type is rejected.
+
+**Cancellation flags** (`meetings create|update`, `meeting-templates create|update`, only flags you pass are sent):
+
+- `--booking-modification-allowed=true|false` — whether clients can cancel or reschedule at all. `false` overrides the two below.
+- `--client-cancellation-allowed=true|false`, `--client-rescheduling-allowed=true|false`. Write the value with `=`.
+- `--cancellation-lead-time`, `--rescheduling-lead-time` (int minutes before the start; `1440` = one day). They limit clients only, not cancellations and reschedules made with this CLI.
+- Users need the "manage cancellation and rescheduling" permission to pass any of these.
 
 **Booking limits** cap how many bookings a team member or a meeting takes. Each limit has a `period` (`day`, `week`, `month`, or `total` for meetings only) and either a `limit` or `limits_by_weekday` (different limits for different days, `day` period). `update` replaces the whole set: read the current limits with `show`, change them, and send the full list back.
 
@@ -232,8 +239,8 @@ Required flags are marked with `*`. All list commands also accept
 |---|---|---|
 | `meeting-templates list` | — | `--host-email`, `--search` |
 | `meeting-templates show` | `<id>` | — |
-| `meeting-templates create` | — | `--name*`, `--slug*`, `--hosts` (csv), `--kind`, `--spot`, `--duration*` (int), `--json-file` |
-| `meeting-templates update` | `<id>` | `--name`, `--slug`, `--json-file` (partial) |
+| `meeting-templates create` | — | `--name*`, `--slug*`, `--hosts` (csv), `--kind`, `--spot`, `--duration*` (int), cancellation flags (see `meetings`), `--json-file` |
+| `meeting-templates update` | `<id>` | `--name`, `--slug`, cancellation flags (see `meetings`), `--json-file` (partial) |
 | `meeting-templates delete` | `<id>` | — |
 
 ### Automation rules
@@ -330,11 +337,12 @@ terminal to expand each list record instead of using a table.
 
 Use these for payment reports over a date range. `--from-time` is inclusive and `--to-time` is exclusive. Each payment lists its refunds and `refunded_amount`; each refund includes the refunded payment. Refunds that are not successful yet are filtered by when they were requested. `--meeting-sid` returns booking payments only. Users with only "view own payments" get payments of the bookings they host.
 
-### Hosts, revenue & WhatsApp usage
+### Hosts, calendar connections, revenue & WhatsApp usage
 
 | Command | Positional | Flags |
 |---|---|---|
 | `hosts list` | — | `--search`, `--emails` (csv), `--page`, `--page-size`. Use it to find a host's email before filtering bookings or meetings |
+| `calendar-connections list` | — | `--emails` (csv), `--page`, `--page-size`. Whether each team member's Google Calendar, Outlook and iCloud is `connected`, `needs_reconnecting` or `not_connected`, including people who host no meeting yet. Users who can't manage all hosts see only themselves |
 | `reports revenue` | — | `--period` (`this_month`, `last_month`...), `--start-date`, `--end-date` (`YYYY-MM-DD`), `--time-zone`, `--group-by` (`overall` default, `host`, `meeting`, `client`, `package`), `--meeting-name`, `--package-name`. Default window is the last 30 days |
 | `whatsapp-usage show` | — | — Free allowance, remaining balance, monthly usage and purchased packs |
 

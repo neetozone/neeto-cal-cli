@@ -128,6 +128,7 @@ var meetingsCreateCmd = &cobra.Command{
 		}
 
 		setBookingWindowParams(cmd, body)
+		setCancellationSettingsParams(cmd, body)
 
 		data, err := c.Post("/meetings", body)
 		if err != nil {
@@ -196,6 +197,7 @@ var meetingsUpdateCmd = &cobra.Command{
 		}
 
 		setBookingWindowParams(cmd, body)
+		setCancellationSettingsParams(cmd, body)
 
 		data, err := c.Put(fmt.Sprintf("/meetings/%s", args[0]), body)
 		if err != nil {
@@ -247,6 +249,7 @@ func init() {
 	meetingsCreateCmd.Flags().String("description", "", "Meeting description")
 	meetingsCreateCmd.Flags().String("json-file", "", "Path to JSON file with meeting data")
 	addBookingWindowFlags(meetingsCreateCmd)
+	addCancellationSettingsFlags(meetingsCreateCmd)
 	markFlagsRequired(meetingsCreateCmd, "name", "slug", "hosts", "duration")
 	allowJSONFileToSatisfyRequiredFlags(meetingsCreateCmd)
 
@@ -260,6 +263,7 @@ func init() {
 	meetingsUpdateCmd.Flags().Int("duration", 0, "Meeting duration in minutes")
 	meetingsUpdateCmd.Flags().String("json-file", "", "Path to JSON file with meeting data")
 	addBookingWindowFlags(meetingsUpdateCmd)
+	addCancellationSettingsFlags(meetingsUpdateCmd)
 
 	meetingsCmd.AddCommand(meetingsDeleteCmd)
 }
