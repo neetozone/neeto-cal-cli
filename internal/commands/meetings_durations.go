@@ -144,7 +144,7 @@ func init() {
 
 	meetingsDurationsCmd.AddCommand(meetingsDurationsUpdateCmd)
 	meetingsDurationsUpdateCmd.Flags().Int("duration", 0, "Duration in minutes")
-	meetingsDurationsUpdateCmd.Flags().Bool("is-default", false, "Set as default duration")
+	meetingsDurationsUpdateCmd.Flags().Bool("is-default", false, "Set as default duration; =false is refused on the current default, set another duration as default instead")
 
 	meetingsDurationsCmd.AddCommand(meetingsDurationsDeleteCmd)
 }
