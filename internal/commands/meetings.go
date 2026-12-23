@@ -243,7 +243,7 @@ func init() {
 	meetingsCreateCmd.Flags().String("name", "", "Meeting name")
 	meetingsCreateCmd.Flags().String("slug", "", "Meeting slug")
 	meetingsCreateCmd.Flags().String("hosts", "", "Comma-separated host emails")
-	meetingsCreateCmd.Flags().String("kind", "", "Meeting kind")
+	meetingsCreateCmd.Flags().String("kind", "", "Meeting kind (defaults to one_on_one, which uses only the first host)")
 	meetingsCreateCmd.Flags().String("spot", "", "Meeting spot")
 	meetingsCreateCmd.Flags().Int("duration", 0, "Meeting duration in minutes")
 	meetingsCreateCmd.Flags().String("description", "", "Meeting description")

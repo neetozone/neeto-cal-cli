@@ -177,7 +177,7 @@ func init() {
 
 	meetingsSpotsCmd.AddCommand(meetingsSpotsUpdateCmd)
 	meetingsSpotsUpdateCmd.Flags().String("spot", "", "Spot type")
-	meetingsSpotsUpdateCmd.Flags().Bool("is-default", false, "Set as default spot")
+	meetingsSpotsUpdateCmd.Flags().Bool("is-default", false, "Set as default spot; =false is refused on the current default, set another spot as default instead")
 	meetingsSpotsUpdateCmd.Flags().String("phone-number", "", "Phone number for phone spots")
 	meetingsSpotsUpdateCmd.Flags().String("location", "", "Location for in-person spots")
 	meetingsSpotsUpdateCmd.Flags().String("custom-text", "", "Custom text for the spot")
