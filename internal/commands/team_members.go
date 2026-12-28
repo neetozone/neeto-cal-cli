@@ -249,7 +249,7 @@ func init() {
 
 	teamMembersCmd.AddCommand(teamMembersCreateCmd)
 	teamMembersCreateCmd.Flags().String("emails", "", "Comma-separated emails to add")
-	teamMembersCreateCmd.Flags().String("organization-role", "", "Organization role (defaults to Standard)")
+	teamMembersCreateCmd.Flags().String("organization-role", "", "Organization role (when omitted, new members become Standard and active members keep their role)")
 	teamMembersCreateCmd.Flags().String("invited-by", "", "Email of an existing workspace admin")
 	teamMembersCreateCmd.Flags().Bool("send-invitation-email", true, "Send an invitation email to the added members")
 	teamMembersCreateCmd.Flags().String("json-file", "", "Path to JSON file with team member data")

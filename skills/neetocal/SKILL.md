@@ -115,7 +115,7 @@ Required flags are marked with `*`. All list commands also accept
 |---|---|---|
 | `meetings list` | — | `--host-email`, `--search` |
 | `meetings show` | `<sid>` | — |
-| `meetings create` | — | `--name*`, `--slug*`, `--hosts*` (csv emails), `--kind` (e.g., `one_on_one`), `--spot` (e.g., `zoom`), `--duration*` (minutes, int), `--description`, booking window flags (below), cancellation flags (below), `--json-file` |
+| `meetings create` | — | `--name*`, `--slug*`, `--hosts*` (csv emails), `--kind` (default `one_on_one`, which uses only the first host; pass e.g. `round_robin` or `multihost` for more hosts), `--spot` (e.g., `zoom`), `--duration*` (minutes, int), `--description`, booking window flags (below), cancellation flags (below), `--json-file` |
 | `meetings update` | `<sid>` | `--name`, `--slug`, `--description`, `--hosts` (csv emails, optional — omit to keep current hosts), `--kind`, `--spot`, `--duration` (int), booking window flags (below), cancellation flags (below), `--json-file` (partial) |
 | `meetings delete` | `<sid>` | — |
 | `meetings slots` | `<meeting-sid>` | `--year*` (int), `--month*` (int 1-12), `--day` (int), `--time-zone*`, `--host-email` (only that host's slots on a round-robin or multi-host meeting), `--override-availability` (every future time, including times outside availability; host or admin only), `--duration` (int minutes; must be one of the meeting's durations), `--add-on-service-ids` (csv; their time is added to the slot) |
@@ -130,8 +130,8 @@ Required flags are marked with `*`. All list commands also accept
 | `meetings durations list` | `<meeting-sid>` | — |
 | `meetings durations show` | `<meeting-sid> <id>` | — |
 | `meetings durations create` | `<meeting-sid>` | `--duration*` (int), `--is-default` (bool) |
-| `meetings durations update` | `<meeting-sid> <id>` | `--duration`, `--is-default` (partial) |
-| `meetings durations delete` | `<meeting-sid> <id>` | — |
+| `meetings durations update` | `<meeting-sid> <id>` | `--duration`, `--is-default` (partial; `--is-default=false` is refused on the default duration: set another one as default instead) |
+| `meetings durations delete` | `<meeting-sid> <id>` | — The default duration can't be deleted: set another one as default first |
 | `meetings add-on-services list` | `<meeting-sid>` | — |
 | `meetings add-on-services show` | `<meeting-sid> <id>` | — |
 | `meetings add-on-services create` | `<meeting-sid>` | `--name*`, `--description`, `--duration` (extra minutes, int), `--position` (int, from 1), `--price` (e.g. `25.00`; `0` is free) |
@@ -140,7 +140,7 @@ Required flags are marked with `*`. All list commands also accept
 | `meetings spots list` | `<meeting-sid>` | — |
 | `meetings spots show` | `<meeting-sid> <id>` | — |
 | `meetings spots create` | `<meeting-sid>` | `--spot*`, `--is-default`, `--phone-number`, `--location`, `--custom-text` |
-| `meetings spots update` | `<meeting-sid> <id>` | same as create (partial) |
+| `meetings spots update` | `<meeting-sid> <id>` | same as create (partial; `--is-default=false` is refused on the default spot: set another one as default instead) |
 | `meetings spots delete` | `<meeting-sid> <id>` | — |
 | `meetings calendar-preferences show` | `<meeting-sid> <integration>` (`google_calendar`, `outlook`, `icloud`) | — |
 | `meetings calendar-preferences update` | `<meeting-sid> <integration>` | `--override-calendars`, `--event-add-calendar-ids` (csv, in order), `--override-conflict-check-calendars`, `--conflict-check-calendar-ids` (csv), `--busy-statuses` (csv, Outlook only), `--override-event-layout`, `--summary-type`, `--custom-summary`, `--body`, `--event-color` (Google only), `--json-file` (partial) |
@@ -153,9 +153,9 @@ Required flags are marked with `*`. All list commands also accept
 - `meetings delete` → empty body (204). `--quiet` prints `success`.
 - `meetings slots` → `{"data": {"slots": [{"date":"YYYY-MM-DD","start_time":"HH:MM","end_time":"HH:MM"}…]}}`. With `--override-availability` each slot also has `is_available` and `already_overridden` (another overridden booking already takes it).
 - `meetings one-off-links create` → `{"data": {"one_off_link": {"slug","url"}}}`.
-- `meetings one-off-links list` → `{"data": [{"slug","url","notes","status" (active/used/deleted),"booking_id","created_at"}], "pagination":…}`. `delete` returns the closed link.
+- `meetings one-off-links list` → `{"data": [{"slug","url","notes","status" (active/used/deleted),"booking_id","created_at"}], "pagination":…}`. `notes` and `booking_id` are `null` for a used link whose booking you may not open. `delete` returns the closed link.
 - `meetings booking-limits show|update` → `{"data": {"meeting_sid", "booking_limits": [{"period","limit","limits_by_weekday":[{"days":["Monday",…],"limit"}]}]}}`.
-- `meetings calendar-preferences show|update` → `{"data": {"calendar_preference": {"integration","override_calendars","event_add_calendars":[{"id","name","is_primary","is_editable"}],"override_conflict_check_calendars","conflict_check_calendars":[…],"busy_statuses","override_event_layout","summary_type","custom_summary","body","event_color","available_calendars":[…]}}}`. Pick calendar IDs from `available_calendars`: these are the host's calendars, and the list is empty unless the meeting is one-on-one. `update` changes only the flags passed. Turn a switch off with `--override-calendars=false`, and clear a list with `--event-add-calendar-ids ""`. Calendar overrides work only on one-on-one meetings, and read-only calendars (`is_editable: false`) can't receive events. `summary_type` is one of `host_and_client`, `client_and_host`, `meeting_name` or `custom` (`custom` needs `--custom-summary`). Group meetings allow only `meeting_name` and `custom`, and keep `--override-event-layout` on.
+- `meetings calendar-preferences show|update` → `{"data": {"calendar_preference": {"integration","override_calendars","event_add_calendars":[{"id","name","is_primary","is_editable"}],"override_conflict_check_calendars","conflict_check_calendars":[…],"busy_statuses","override_event_layout","summary_type","custom_summary","body","event_color","available_calendars":[…]}}}`. Pick calendar IDs from `available_calendars`: these are the host's calendars, and the list is empty unless the meeting is one-on-one and you may manage that host's calendars. `update` changes only the flags passed. Turn a switch off with `--override-calendars=false`, and clear a list with `--event-add-calendar-ids ""`. Calendar overrides work only on one-on-one meetings, and read-only calendars (`is_editable: false`) can't receive events. `summary_type` is one of `host_and_client`, `client_and_host`, `meeting_name` or `custom` (`custom` needs `--custom-summary`). Group meetings allow only `meeting_name` and `custom`, and keep `--override-event-layout` on.
 
 **Booking window flags** (`meetings create|update`, only flags you pass are sent):
 `--lead-time` (minutes), `--lead-time-in-business-days` (needs a lead time in whole days, a multiple of 1440; setting a partial-day `--lead-time` alone turns it off), `--schedulable-range-type` (`indefinite`, `number_of_days_into_the_future`, `number_of_business_days_into_the_future`, `date_range`), `--schedulable-days` (with `number_of_days_into_the_future`), `--schedulable-business-days` (with `number_of_business_days_into_the_future`), `--start-date` / `--end-date` (`YYYY-MM-DD`, with `date_range`; on a link already using a date range you can pass just one). A range flag that doesn't match the range type is rejected.
@@ -199,7 +199,7 @@ Required flags are marked with `*`. All list commands also accept
 |---|---|---|
 | `team-members list` | — | `--email` |
 | `team-members show` | `<id>` | — |
-| `team-members create` | — | `--emails*` (csv), `--organization-role`, `--invited-by`, `--send-invitation-email` (bool), `--json-file` |
+| `team-members create` | — | `--emails*` (csv), `--organization-role` (when omitted, new members become `Standard` and active members keep their role), `--invited-by`, `--send-invitation-email` (bool), `--json-file` |
 | `team-members update` | `<id>` | `--email`, `--first-name`, `--last-name`, `--time-zone`, `--organization-role`, `--json-file` (partial) |
 | `team-members delete` | `<id>` | — |
 | `team-members slots` | — | `--emails*` (csv), `--duration*` (minutes, int), `--start-date*` (YYYY-MM-DD), `--end-date*` (YYYY-MM-DD, at most 31 days after start), `--time-zone*` |
@@ -219,6 +219,10 @@ Required flags are marked with `*`. All list commands also accept
 | `availabilities show` | `<id>` | — |
 | `availabilities create` | — | `--email*`, `--name*`, `--time-zone`, `--json-file` (contains `periods` and `overrides` — required for non-trivial cases) |
 | `availabilities update` | `<id>` | `--name`, `--json-file` (partial) |
+
+The default working hours have no owner and never change. When you have no
+schedule of your own and update the default one, you get your own copy with the
+change: use the `id` in the response from then on.
 
 `periods` / `overrides` JSON example:
 ```json
@@ -267,6 +271,8 @@ Typical `--json-file` payload:
 | Command | Positional | Flags |
 |---|---|---|
 | `holidays list` | — | `--search`, `--from-date` (YYYY-MM-DD; recurring holidays are always included), `--to-date` (YYYY-MM-DD), `--include-disabled` |
+
+A signed-in person needs the permission to manage holidays to list them.
 
 A holiday blocks every host for the whole day unless the host's availability has a date override for it.
 
